@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GoodBank.pi — Pi Asset Vault, Lockup Calculator & Personal Ledger</title>
+  <meta name="description" content="Track your Pi balance, calculate lockup mining boost rewards, set savings goals, and manage your personal Pi ledger safely without custodial risk." />
+  <meta name="keywords" content="GoodBank.pi, Pi Network, Pi Lockup Calculator, Pi Mining Boost, Pi Ledger, Pi Vault, Pi Ecosystem App, PiNet" />
+  <meta property="og:title" content="GoodBank.pi — Personal Pi Asset & Lockup Tracker" />
+  <meta property="og:description" content="Free Pi lockup mining boost calculator, personal vault tracker, and ledger for Pioneers." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162032;
+      --card-light: #27354f;
+      --primary: #f59e0b;
+      --primary-dark: #d97706;
+      --accent: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 480px; margin: 0 auto; padding-bottom: 64px; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+    .logo { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; gap: 6px; }
+    .logo span { color: var(--primary); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .lang-select {
+      background: var(--card); color: var(--text); border: 1px solid var(--card-light);
+      border-radius: 8px; padding: 5px 8px; font-size: 0.78rem; font-weight: 600;
+    }
+    .share-btn {
+      background: rgba(245, 158, 11, 0.16); color: var(--primary); border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+
+    .quick-banner {
+      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.76rem; color: #a7f3d0;
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .vault-card {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    .vault-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .vault-total { font-size: 2rem; font-weight: 800; color: var(--text); margin-bottom: 12px; }
+    .vault-total small { font-size: 1rem; color: var(--primary); font-weight: 700; }
+    .vault-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
+    .vault-sub-label { font-size: 0.74rem; color: var(--muted); }
+    .vault-sub-val { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card); padding: 5px; border-radius: 12px; margin-bottom: 14px; }
+    .tab-btn { background: transparent; border: none; color: var(--muted); padding: 10px 4px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #0f172a; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card { background: var(--card); border-radius: 14px; padding: 15px; margin-bottom: 12px; }
+    .card h3 { font-size: 0.96rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, select {
+      width: 100%; background: var(--bg); border: 1px solid var(--card-light); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 0.92rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    .btn {
+      width: 100%; background: var(--primary); color: #0f172a; border: none; padding: 11px;
+      border-radius: 10px; font-size: 0.92rem; font-weight: 800; margin-top: 12px; cursor: pointer;
+    }
+    .btn:active { background: var(--primary-dark); }
+    .btn-secondary {
+      width: 100%; background: var(--card-light); color: var(--text); border: none; padding: 10px;
+      border-radius: 10px; font-size: 0.85rem; font-weight: 700; margin-top: 8px; cursor: pointer;
+    }
+
+    .progress-wrap { background: var(--bg); border-radius: 999px; height: 11px; overflow: hidden; margin: 8px 0; }
+    .progress-bar { background: var(--accent); height: 100%; width: 0%; transition: width 0.3s ease; }
+
+    .result-box { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; padding: 12px; margin-top: 12px; }
+    .result-row { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 6px; }
+    .result-row:last-child { margin-bottom: 0; font-weight: 800; color: var(--accent); }
+
+    .ledger-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.86rem;
+    }
+    .ledger-item:last-child { border-bottom: none; }
+    .plus { color: var(--accent); font-weight: 700; }
+    .minus { color: var(--danger); font-weight: 700; }
+
+    footer {
+      margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.7rem; color: var(--muted); line-height: 1.5; text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🏦 <span>GoodBank</span>.pi</div>
+    <div class="header-actions">
+      <select class="lang-select" id="langSelect" onchange="changeLang(this.value)">
+        <option value="en">EN</option>
+        <option value="ko">한국어</option>
+        <option value="vi">Tiếng Việt</option>
+        <option value="zh">中文</option>
+      </select>
+      <button class="share-btn" onclick="shareApp()" id="btnShare">Share</button>
+    </div>
+  </header>
+
+  <div class="quick-banner">
+    <span id="bannerText">⚡ Instant Access • No Passphrase Required</span>
+    <span style="font-weight:700;">PiNet Ready</span>
+  </div>
+
+  <div class="vault-card">
+    <div class="vault-label" id="lblTotal">Total Tracked Balance</div>
+    <div class="vault-total"><span id="totalPi">0.00</span> <small>π</small></div>
+    <div class="vault-grid">
+      <div>
+        <div class="vault-sub-label" id="lblAvail">Available</div>
+        <div class="vault-sub-val" style="color: var(--accent);" id="availPi">0.00 π</div>
+      </div>
+      <div>
+        <div class="vault-sub-label" id="lblLocked">Locked</div>
+        <div class="vault-sub-val" style="color: var(--primary);" id="lockedPi">0.00 π</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('calc', this)" id="tabCalcBtn">Lockup Calc</button>
+    <button class="tab-btn" onclick="switchTab('vault', this)" id="tabVaultBtn">My Vault</button>
+    <button class="tab-btn" onclick="switchTab('ledger', this)" id="tabLedgerBtn">Pi Ledger</button>
+  </div>
+
+  <div id="tab-calc" class="section active">
+    <div class="card">
+      <h3 id="titleCalc">⚡ Pi Lockup Mining Boost Calculator</h3>
+      <label id="lblBaseRate">Base Mining Rate (π/hour)</label>
+      <input type="number" id="baseRate" value="0.0047" step="0.0001" oninput="calcLockup()" />
+      <label id="lblLockPct">Lockup Percentage (%)</label>
+      <select id="lockPct" onchange="calcLockup()">
+        <option value="0.25">25%</option>
+        <option value="0.5">50%</option>
+        <option value="0.9">90%</option>
+        <option value="1.0" selected>100%</option>
+        <option value="2.0">200% (Max Boost)</option>
+      </select>
+      <label id="lblLockDur">Lockup Duration</label>
+      <select id="lockDur" onchange="calcLockup()">
+        <option value="0.5">2 Weeks</option>
+        <option value="1">6 Months</option>
+        <option value="1.5">1 Year</option>
+        <option value="2.0" selected>3 Years</option>
+      </select>
+      <label id="lblSimDays">Simulation Period (Days)</label>
+      <input type="number" id="simDays" value="365" oninput="calcLockup()" />
+
+      <div class="result-box" id="calcResult">
+        <div class="result-row"><span id="lblResBoost">Estimated Boost</span><span id="resBoost">+200%</span></div>
+        <div class="result-row"><span id="lblResDaily">Daily Mining</span><span id="resDaily">0.3384 π</span></div>
+        <div class="result-row"><span id="lblResTotal">Total Estimated Reward</span><span id="resTotal">123.52 π</span></div>
+      </div>
+      <button class="btn-secondary" onclick="copyCalcResult()" id="btnCopyResult">📋 Copy Result to Share</button>
+    </div>
+  </div>
+
+  <div id="tab-vault" class="section">
+    <div class="card">
+      <h3 id="titleVault">📊 Update My Pi Vault</h3>
+      <label id="lblInAvail">Available Pi</label>
+      <input type="number" id="inputAvail" placeholder="e.g. 350.5" step="any" />
+      <label id="lblInLocked">Locked Pi</label>
+      <input type="number" id="inputLocked" placeholder="e.g. 1200" step="any" />
+      <label id="lblInGoal">Savings Target Goal (Pi)</label>
+      <input type="number" id="inputGoal" placeholder="e.g. 2000" step="any" />
+      <button class="btn" onclick="saveVault()" id="btnSaveVault">Save to My Vault</button>
+    </div>
+
+    <div class="card">
+      <h3><span id="titleGoal">🎯 Savings Goal Progress</span> <span id="goalPercent" style="color:var(--accent); font-size:0.9rem;">0%</span></h3>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="goalBar"></div>
+      </div>
+      <div style="font-size:0.78rem; color:var(--muted);" id="goalText">Set a target goal to track your progress.</div>
+    </div>
+  </div>
+
+  <div id="tab-ledger" class="section">
+    <div class="card">
+      <h3 id="titleLedger">📒 Add Pi Transaction Note</h3>
+      <label id="lblTxType">Type</label>
+      <select id="txType">
+        <option value="in">+ Income / Mining / Reward</option>
+        <option value="out">- Expense / App Payment / Transfer</option>
+      </select>
+      <label id="lblTxAmt">Amount (Pi)</label>
+      <input type="number" id="txAmount" placeholder="e.g. 15.5" step="any" />
+      <label id="lblTxMemo">Memo</label>
+      <input type="text" id="txMemo" placeholder="e.g. Node bonus, Pi App utility" />
+      <button class="btn" onclick="addTx()" id="btnAddTx">Add Entry</button>
+    </div>
+
+    <div class="card">
+      <h3 id="titleRecent">Recent Entries</h3>
+      <div id="ledgerList" style="font-size:0.84rem; color:var(--muted);">No entries recorded yet.</div>
+    </div>
+  </div>
+
+  <footer id="footerText">
+    <strong>Disclaimer:</strong> GoodBank.pi is a personal utility, calculator, and ledger tool. It is NOT a licensed bank, financial institution, or custodial wallet, and does not hold, lend, or exchange user funds. All data is stored locally on your device.
+  </footer>
+
+  <script>
+    const i18n = {
+      en: {
+        banner: "⚡ Instant Access • No Passphrase Required",
+        share: "Share",
+        total: "Total Tracked Balance",
+        avail: "Available",
+        locked: "Locked",
+        tabCalc: "Lockup Calc",
+        tabVault: "My Vault",
+        tabLedger: "Pi Ledger",
+        titleCalc: "⚡ Pi Lockup Mining Boost Calculator",
+        baseRate: "Base Mining Rate (π/hour)",
+        lockPct: "Lockup Percentage (%)",
+        lockDur: "Lockup Duration",
+        simDays: "Simulation Period (Days)",
+        resBoost: "Estimated Boost",
+        resDaily: "Daily Mining",
+        resTotal: "Total Estimated Reward",
+        copyRes: "📋 Copy Result to Share",
+        titleVault: "📊 Update My Pi Vault",
+        inAvail: "Available Pi",
+        inLocked: "Locked Pi",
+        inGoal: "Savings Target Goal (Pi)",
+        saveVault: "Save to My Vault",
+        titleGoal: "🎯 Savings Goal Progress",
+        titleLedger: "📒 Add Pi Transaction Note",
+        txType: "Type",
+        txAmt: "Amount (Pi)",
+        txMemo: "Memo",
+        addTx: "Add Entry",
+        titleRecent: "Recent Entries"
+      },
+      ko: {
+        banner: "⚡ 지갑 비밀구절 없이 즉시 이용 가능",
+        share: "공유",
+        total: "총 기록 자산",
+        avail: "가용 잔액",
+        locked: "락업 수량",
+        tabCalc: "락업 계산기",
+        tabVault: "내 금고",
+        tabLedger: "거래 기록장",
+        titleCalc: "⚡ Pi 락업 채굴 부스트 계산기",
+        baseRate: "기본 시간당 채굴률 (π/시간)",
+        lockPct: "락업 비율 (%)",
+        lockDur: "락업 기간",
+        simDays: "예상 채굴 일수 (일)",
+        resBoost: "예상 부스트 배율",
+        resDaily: "일일 예상 채굴량",
+        resTotal: "기간 내 총 예상 채굴량",
+        copyRes: "📋 계산 결과 복사해서 공유하기",
+        titleVault: "📊 내 파이 잔액 업데이트",
+        inAvail: "가용 수량 (Available Pi)",
+        inLocked: "락업 수량 (Locked Pi)",
+        inGoal: "목표 저축 수량 (Pi)",
+        saveVault: "내 금고에 저장하기",
+        titleGoal: "🎯 목표 저축 달성률",
+        titleLedger: "📒 파이 입출금 기록 추가",
+        txType: "구분",
+        txAmt: "수량 (Pi)",
+        txMemo: "메모",
+        addTx: "기록 추가하기",
+        titleRecent: "최근 기록 내역"
+      },
+      vi: {
+        banner: "⚡ Truy cập nhanh • Không cần cụm mật khẩu",
+        share: "Chia sẻ",
+        total: "Tổng số dư theo dõi",
+        avail: "Khả dụng",
+        locked: "Đã khóa",
+        tabCalc: "Tính Khóa Pi",
+        tabVault: "Kho Lưu Trữ",
+        tabLedger: "Sổ Ghi Chép",
+        titleCalc: "⚡ Máy Tính Tăng Tốc Khai Thác Khóa Pi",
+        baseRate: "Tốc độ cơ bản (π/giờ)",
+        lockPct: "Tỷ lệ khóa (%)",
+        lockDur: "Thời gian khóa",
+        simDays: "Số ngày dự tính",
+        resBoost: "Tăng tốc ước tính",
+        resDaily: "Khai thác hàng ngày",
+        resTotal: "Tổng phần thưởng ước tính",
+        copyRes: "📋 Sao chép kết quả để chia sẻ",
+        titleVault: "📊 Cập nhật Kho Pi của tôi",
+        inAvail: "Pi khả dụng",
+        inLocked: "Pi đã khóa",
+        inGoal: "Mục tiêu tiết kiệm (Pi)",
+        saveVault: "Lưu vào Kho",
+        titleGoal: "🎯 Tiến độ mục tiêu",
+        titleLedger: "📒 Thêm ghi chép giao dịch Pi",
+        txType: "Loại",
+        txAmt: "Số lượng (Pi)",
+        txMemo: "Ghi chú",
+        addTx: "Thêm mục",
+        titleRecent: "Lịch sử gần đây"
+      },
+      zh: {
+        banner: "⚡ 无需助记词 • 即开即用",
+        share: "分享",
+        total: "追踪总资产",
+        avail: "可用余额",
+        locked: "锁仓数量",
+        tabCalc: "锁仓计算器",
+        tabVault: "我的金库",
+        tabLedger: "Pi 账本",
+        titleCalc: "⚡ Pi 锁仓挖矿加成计算器",
+        baseRate: "基础挖矿速率 (π/小时)",
+        lockPct: "锁仓比例 (%)",
+        lockDur: "锁仓期限",
+        simDays: "模拟天数",
+        resBoost: "预计加成比例",
+        resDaily: "每日预计挖矿",
+        resTotal: "周期总预计收益",
+        copyRes: "📋 复制结果分享给好友",
+        titleVault: "📊 更新我的 Pi 金库",
+        inAvail: "可用数量 (Pi)",
+        inLocked: "锁仓数量 (Pi)",
+        inGoal: "储蓄目标 (Pi)",
+        saveVault: "保存到金库",
+        titleGoal: "🎯 储蓄目标进度",
+        titleLedger: "📒 添加 Pi 收支记录",
+        txType: "类型",
+        txAmt: "数量 (Pi)",
+        txMemo: "备注",
+        addTx: "添加记录",
+        titleRecent: "最近记录"
+      }
+    };
+
+    let currentLang = localStorage.getItem('goodbank_lang') || (navigator.language.startsWith('ko') ? 'ko' : navigator.language.startsWith('vi') ? 'vi' : navigator.language.startsWith('zh') ? 'zh' : 'en');
+    let state = JSON.parse(localStorage.getItem('goodbank_pi_v2')) || { avail: 0, locked: 0, goal: 1000, txs: [] };
+
+    function changeLang(lang) {
+      currentLang = lang;
+      localStorage.setItem('goodbank_lang', lang);
+      document.getElementById('langSelect').value = lang;
+      const t = i18n[lang] || i18n.en;
+      document.getElementById('bannerText').textContent = t.banner;
+      document.getElementById('btnShare').textContent = t.share;
+      document.getElementById('lblTotal').textContent = t.total;
+      document.getElementById('lblAvail').textContent = t.avail;
+      document.getElementById('lblLocked').textContent = t.locked;
+      document.getElementById('tabCalcBtn').textContent = t.tabCalc;
+      document.getElementById('tabVaultBtn').textContent = t.tabVault;
+      document.getElementById('tabLedgerBtn').textContent = t.tabLedger;
+      document.getElementById('titleCalc').textContent = t.titleCalc;
+      document.getElementById('lblBaseRate').textContent = t.baseRate;
+      document.getElementById('lblLockPct').textContent = t.lockPct;
+      document.getElementById('lblLockDur').textContent = t.lockDur;
+      document.getElementById('lblSimDays').textContent = t.simDays;
+      document.getElementById('lblResBoost').textContent = t.resBoost;
+      document.getElementById('lblResDaily').textContent = t.resDaily;
+      document.getElementById('lblResTotal').textContent = t.resTotal;
+      document.getElementById('btnCopyResult').textContent = t.copyRes;
+      document.getElementById('titleVault').textContent = t.titleVault;
+      document.getElementById('lblInAvail').textContent = t.inAvail;
+      document.getElementById('lblInLocked').textContent = t.inLocked;
+      document.getElementById('lblInGoal').textContent = t.inGoal;
+      document.getElementById('btnSaveVault').textContent = t.saveVault;
+      document.getElementById('titleGoal').textContent = t.titleGoal;
+      document.getElementById('titleLedger').textContent = t.titleLedger;
+      document.getElementById('lblTxType').textContent = t.txType;
+      document.getElementById('lblTxAmt').textContent = t.txAmt;
+      document.getElementById('lblTxMemo').textContent = t.txMemo;
+      document.getElementById('btnAddTx').textContent = t.addTx;
+      document.getElementById('titleRecent').textContent = t.titleRecent;
+      render();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function render() {
+      const total = Number(state.avail) + Number(state.locked);
+      document.getElementById('totalPi').textContent = total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('availPi').textContent = Number(state.avail).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' π';
+      document.getElementById('lockedPi').textContent = Number(state.locked).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' π';
+
+      document.getElementById('inputAvail').value = state.avail || '';
+      document.getElementById('inputLocked').value = state.locked || '';
+      document.getElementById('inputGoal').value = state.goal || '';
+
+      const pct = state.goal > 0 ? Math.min(100, Math.round((total / state.goal) * 100)) : 0;
+      document.getElementById('goalPercent').textContent = pct + '%';
+      document.getElementById('goalBar').style.width = pct + '%';
+      document.getElementById('goalText').textContent = `${total.toLocaleString()} / ${Number(state.goal).toLocaleString()} π (${pct}%)`;
+
+      const listEl = document.getElementById('ledgerList');
+      if (!state.txs.length) {
+        listEl.innerHTML = 'No entries recorded yet.';
+      } else {
+        listEl.innerHTML = state.txs.map(tx => `
+          <div class="ledger-item">
+            <div>
+              <div style="color:var(--text); font-weight:600;">${tx.memo || 'Entry'}</div>
+              <div style="font-size:0.74rem; color:var(--muted);">${tx.date}</div>
+            </div>
+            <div class="${tx.type === 'in' ? 'plus' : 'minus'}">
+              ${tx.type === 'in' ? '+' : '-'}${Number(tx.amount).toLocaleString()} π
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function saveVault() {
+      state.avail = parseFloat(document.getElementById('inputAvail').value) || 0;
+      state.locked = parseFloat(document.getElementById('inputLocked').value) || 0;
+      state.goal = parseFloat(document.getElementById('inputGoal').value) || 0;
+      localStorage.setItem('goodbank_pi_v2', JSON.stringify(state));
+      render();
+      alert('Saved!');
+    }
+
+    function calcLockup() {
+      const base = parseFloat(document.getElementById('baseRate').value) || 0;
+      const pct = parseFloat(document.getElementById('lockPct').value) || 0;
+      const dur = parseFloat(document.getElementById('lockDur').value) || 0;
+      const days = parseFloat(document.getElementById('simDays').value) || 0;
+
+      const boost = pct * dur;
+      const hourly = base * (1 + boost);
+      const daily = hourly * 24;
+      const total = daily * days;
+
+      document.getElementById('resBoost').textContent = '+' + Math.round(boost * 100) + '%';
+      document.getElementById('resDaily').textContent = daily.toFixed(4) + ' π';
+      document.getElementById('resTotal').textContent = total.toFixed(2) + ' π';
+    }
+
+    function addTx() {
+      const type = document.getElementById('txType').value;
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      const memo = document.getElementById('txMemo').value.trim();
+      if (!amount || amount <= 0) return;
+      const today = new Date().toISOString().slice(0, 10);
+      state.txs.unshift({ type, amount, memo, date: today });
+      if (type === 'in') state.avail += amount;
+      else state.avail = Math.max(0, state.avail - amount);
+
+      localStorage.setItem('goodbank_pi_v2', JSON.stringify(state));
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txMemo').value = '';
+      render();
+    }
+
+    function copyCalcResult() {
+      const boost = document.getElementById('resBoost').textContent;
+      const daily = document.getElementById('resDaily').textContent;
+      const total = document.getElementById('resTotal').textContent;
+      const text = `🏦 GoodBank.pi Lockup Simulation\n• Boost: ${boost}\n• Daily: ${daily}\n• Total: ${total}\nCheck yours on goodbank.pi!`;
+      navigator.clipboard?.writeText(text);
+      alert('Copied! Share it on Fireside Forum or Pi Chats.');
+    }
+
+    function shareApp() {
+      const shareData = {
+        title: 'GoodBank.pi',
+        text: 'Check your Pi Lockup Boost & Personal Vault on GoodBank.pi!',
+        url: window.location.href
+      };
+      if (navigator.share) navigator.share(shareData);
+      else {
+        navigator.clipboard?.writeText(window.location.href);
+        alert('Link copied!');
+      }
+    }
+
+    changeLang(currentLang);
+    calcLockup();
+  </script>
+</body>
+</html>
